@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>เกมทายสี 10 รอบ</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #0b1220; color: #e8eefc; }
+    .card { max-width: 720px; margin: 0 auto; padding: 20px; background: #121a2b; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p { margin: 8px 0; color: #c8d3f0; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+    button { border: 0; border-radius: 14px; padding: 14px 16px; font-size: 16px; cursor: pointer; flex: 1; min-width: 160px; }
+    .green { background: #1f8a3b; color: #fff; }
+    .red { background: #b3261e; color: #fff; }
+    .secondary { background: #2a3653; color: #e8eefc; }
+    .stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+    .box { background: #0e172a; border-radius: 14px; padding: 12px; }
+    .label { font-size: 12px; opacity: .85; }
+    .value { font-size: 18px; margin-top: 6px; }
+    .msg { margin-top: 14px; padding: 12px; border-radius: 14px; background: #0e172a; min-height: 44px; }
+    .muted { opacity: .8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>เกมทายสี 🎯 (10 รอบ)</h1>
+    <p class="muted">กติกา: แต่ละรอบระบบจะสุ่ม “สีที่ถูก” (เขียว/แดง) โอกาส 50/50 คุณเลือก 1 สี รวม 10 รอบ</p>
+
+    <div class="stat">
+      <div class="box">
+        <div class="label">รอบ</div>
+        <div class="value"><span id="round">1</span> / 10</div>
+      </div>
+      <div class="box">
+        <div class="label">ถูก</div>
+        <div class="value" id="correct">0</div>
+      </div>
+      <div class="box">
+        <div class="label">ผิด</div>
+        <div class="value" id="wrong">0</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="green" id="btnGreen">เลือกสีเขียว</button>
+      <button class="red" id="btnRed">เลือกสีแดง</button>
+    </div>
+
+    <div class="row">
+      <button class="secondary" id="btnReset">เริ่มใหม่</button>
+    </div>
+
+    <div class="msg" id="msg">เริ่มเกมได้เลย — เลือกสีเขียวหรือสีแดง</div>
+  </div>
+
+  <script>
+    // ===== Game Settings =====
+    const TOTAL_ROUNDS = 10;
+
+    // ===== State =====
+    let round = 1;
+    let correct = 0;
+    let wrong = 0;
+    let finished = false;
+
+    // ===== DOM =====
+    const roundEl = document.getElementById("round");
+    const correctEl = document.getElementById("correct");
+    const wrongEl = document.getElementById("wrong");
+    const msgEl = document.getElementById("msg");
+    const btnGreen = document.getElementById("btnGreen");
+    const btnRed = document.getElementById("btnRed");
+    const btnReset = document.getElementById("btnReset");
+
+    function randomCorrectColor() {
+      // 50/50
+      return Math.random() < 0.5 ? "green" : "red";
+    }
+
+    function setMessage(text) {
+      msgEl.textContent = text;
+    }
+
+    function updateUI() {
+      roundEl.textContent = String(round);
+      correctEl.textContent = String(correct);
+      wrongEl.textContent = String(wrong);
+
+      const disable = finished;
+      btnGreen.disabled = disable;
+      btnRed.disabled = disable;
+    }
+
+    function finishGame() {
+      finished = true;
+      const scorePct = (correct / TOTAL_ROUNDS) * 100;
+      setMessage(`จบเกม! คุณตอบถูก ${correct}/${TOTAL_ROUNDS} (${scorePct.toFixed(1)}%)`);
+      updateUI();
+    }
+
+    function play(choice) {
+      if (finished) return;
+
+      const answer = randomCorrectColor();
+      const isCorrect = choice === answer;
+
+      if (isCorrect) {
+        correct += 1;
+        setMessage(`รอบที่ ${round}: ✅ ถูก! (คุณเลือก ${choice === "green" ? "เขียว" : "แดง"} | เฉลย ${answer === "green" ? "เขียว" : "แดง"})`);
+      } else {
+        wrong += 1;
+        setMessage(`รอบที่ ${round}: ❌ ผิด (คุณเลือก ${choice === "green" ? "เขียว" : "แดง"} | เฉลย ${answer === "green" ? "เขียว" : "แดง"})`);
+      }
+
+      if (round >= TOTAL_ROUNDS) {
+        finishGame();
+        return;
+      }
+
+      round += 1;
+      updateUI();
+    }
+
+    function resetGame() {
+      round = 1;
+      correct = 0;
+      wrong = 0;
+      finished = false;
+      setMessage("เริ่มเกมได้เลย — เลือกสีเขียวหรือสีแดง");
+      updateUI();
+    }
+
+    btnGreen.addEventListener("click", () => play("green"));
+    btnRed.addEventListener("click", () => play("red"));
+    btnReset.addEventListener("click", resetGame);
+
+    updateUI();
+  </script>
+</body>
+</html>
