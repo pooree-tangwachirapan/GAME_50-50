@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Kelly Quant Portfolio Simulator</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --primary: #38bdf8;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --border: #334155;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: #94a3b8;
+            margin-top: 0;
+            margin-bottom: 25px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #94a3b8;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-color);
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: #0f172a;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-box .val {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--primary);
+            margin-top: 5px;
+        }
+
+        .table-wrapper {
+            max-height: 450px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: var(--bg-color);
+            position: sticky;
+            top: 0;
+            color: #94a3b8;
+        }
+
+        .win {
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        .loss {
+            color: var(--danger);
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Advanced Kelly Quant Simulator</h1>
+        <p class="subtitle">ระบบจำลองการบริหารพอร์ตแบบเปลี่ยนสัญญาอัจฉริยะตามหน้าตักจริง</p>
+
+        <div class="grid">
+            <div class="card">
+                <h3 style="margin-top:0; color:var(--primary);">System Configuration</h3>
+                <div class="form-group">
+                    <label>เงินทุนตั้งต้น ($)</label>
+                    <input type="number" id="capital" value="10000">
+                </div>
+                <div class="form-group">
+                    <label>อัตราความแม่นยำ Win Rate (%)</label>
+                    <input type="number" id="winrate" value="70">
+                </div>
+                <div class="form-group">
+                    <label>ราคาสัญญาเข้าซื้อ ($)</label>
+                    <input type="number" id="entryPrice" value="130">
+                </div>
+                <div class="form-group">
+                    <label>จุดทำกำไร Take Profit ($)</label>
+                    <input type="number" id="tpPrice" value="360">
+                </div>
+                <div class="form-group">
+                    <label>จุดตัดขาดทุน Cut Loss ($)</label>
+                    <input type="number" id="cutPrice" value="70">
+                </div>
+                <div class="form-group">
+                    <label>การกำหนดสถานการณ์ซวย (Loss Streak)</label>
+                    <select id="scenMode">
+                        <option value="random">สุ่มตลาดอิสระแบบสมจริง (Random)</option>
+                        <option value="badStart">เปิดมานรกทันที แพ้ 4 ตาแรกติดกัน</option>
+                        <option value="badMiddle">ฝังความซวยกลางทาง แพ้ 4 ตาติดกลางเกม</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>จำนวนรอบที่ต้องการทดสอบ</label>
+                    <input type="number" id="rounds" value="20">
+                </div>
+                <button onclick="runSimulation()">RUN SIMULATION</button>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-top:0; color:var(--primary);">Simulation Metrics</h3>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <label>R:R Ratio (b)</label>
+                        <div id="statRR" class="val">0.00</div>
+                    </div>
+                    <div class="stat-box">
+                        <label>Quarter-Kelly %</label>
+                        <div id="statKelly" class="val">0.00%</div>
+                    </div>
+                    <div class="stat-box">
+                        <label>ยอดเงินสุทธิสุดท้าย</label>
+                        <div id="statFinal" class="val">$0.00</div>
+                    </div>
+                </div>
+
+                <h3 style="color:var(--primary); margin-bottom: 10px;">Ledger History (ประวัติการยิงออเดอร์)</h3>
+                <div class="table-wrapper">
+                    <table id="resultTable">
+                        <thead>
+                            <tr>
+                                <th>รอบ</th>
+                                <th>ทุนตั้งต้น</th>
+                                <th>จำนวนสัญญา</th>
+                                <th>ผลลัพธ์</th>
+                                <th>กำไร/ขาดทุน ($)</th>
+                                <th>ยอดคงเหลือ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function runSimulation() {
+            // 1. ดึงค่าตัวแปรจากหน้าจอ
+            let capital = parseFloat(document.getElementById('capital').value);
+            const winrate = parseFloat(document.getElementById('winrate').value) / 100;
+            const entry = parseFloat(document.getElementById('entryPrice').value);
+            const tp = parseFloat(document.getElementById('tpPrice').value);
+            const cut = parseFloat(document.getElementById('cutPrice').value);
+            const mode = document.getElementById('scenMode').value;
+            const totalRounds = parseInt(document.getElementById('rounds').value);
+
+            // 2. คำนวณหาค่า Risk / Reward ต่อหน่วย
+            const riskPerCont = entry - cut;
+            const rewardPerCont = tp - entry;
+            
+            // ป้องกันการหารด้วยศูนย์หรือติดลบ
+            if(riskPerCont <= 0) {
+                alert("จุด Cut Loss ต้องต่ำกว่าราคาสัญญาเข้าซื้อ!");
+                return;
+            }
+            const b = rewardPerCont / riskPerCont; // Odds
+
+            // 3. คำนวณสูตร Kelly Criterion
+            const p = winrate;
+            const q = 1 - p;
+            let fullKelly = ((b * p) - q) / b;
+            let quarterKelly = fullKelly / 4; 
+            
+            // หากค่าคาดหวังติดลบ (ไม่มีความได้เปรียบในตลาด) ไม่ควรลงเดิมพัน
+            if (quarterKelly < 0) quarterKelly = 0;
+
+            // อัปเดตการแสดงผลฝั่งบน
+            document.getElementById('statRR').innerText = b.toFixed(2);
+            document.getElementById('statKelly').innerText = (quarterKelly * 100).toFixed(2) + "%";
+
+            // 4. ล้างตารางเก่าก่อนทำงาน
+            const tbody = document.getElementById('resultTable').getElementsByTagName('tbody')[0];
+            tbody.innerHTML = "";
+
+            // 5. สร้างลำดับผลลัพธ์ (ชนะ/แพ้) ตามเงื่อนไขของโหมดที่เลือก
+            let outcomes = [];
+            let winNeeded = Math.round(totalRounds * p);
+            let currentWins = 0;
+
+            if (mode === 'badStart') {
+                // แพ้ 4 ตาแรกติดกัน
+                for(let i = 0; i < Math.min(4, totalRounds); i++) {
+                    outcomes.push(false);
+                }
+                // ที่เหลือกระจายผลลัพธ์ตาม Winrate
+                while(outcomes.length < totalRounds) {
+                    let remainingRounds = totalRounds - outcomes.length;
+                    let remainingWins = winNeeded - currentWins;
+                    if (remainingWins > 0 && (Math.random() < p || remainingRounds <= remainingWins)) {
+                        outcomes.push(true);
+                        currentWins++;
+                    } else {
+                        outcomes.push(false);
+                    }
+                }
+            } else if (mode === 'badMiddle') {
+                // เติมเกมไปเรื่อยๆ โดยให้รอบที่ 10-13 (ดัชนี 9-12) แพ้แน่นอน
+                for(let i = 1; i <= totalRounds; i++) {
+                    if (i >= 10 && i <= 13) {
+                        outcomes.push(false);
+                    } else {
+                        let remainingRounds = totalRounds - outcomes.length;
+                        let remainingWins = winNeeded - currentWins;
+                        if (currentWins < winNeeded && (Math.random() < p || remainingRounds <= remainingWins)) {
+                            outcomes.push(true);
+                            currentWins++;
+                        } else {
+                            outcomes.push(false);
+                        }
+                    }
+                }
+            } else {
+                // โหมดสุ่มอิสระแท้ (Pure Random)
+                for(let i = 0; i < totalRounds; i++) {
+                    outcomes.push(Math.random() < p);
+                }
+            }
+
+            // 6. รันลูปประมวลผลกระดานเทรดทีละรอบ
+            let currentCapital = capital;
+
+            for (let r = 1; r <= totalRounds; r++) {
+                if (currentCapital <= 0) {
+                    currentCapital = 0;
+                    break;
+                }
+
+                let startCap = currentCapital;
+                let allowedRisk = startCap * quarterKelly;
+                let contracts = Math.floor(allowedRisk / riskPerCont);
+                
+                // ถ้าสัญญาน้อยกว่า 1 ชิ้นและพอมีเงินเหลือ บังคับซื้อขั้นต่ำ 1 ชิ้น
+                if (contracts < 1 && startCap >= riskPerCont) contracts = 1;
+                // แต่ถ้าเงินเหลือน้อยกว่าความเสี่ยงต่อสัญญาตัวสุดท้าย ให้ใช้เงินที่เหลือทั้งหมดรองรับความเสี่ยงเท่าที่ได้
+                if (contracts < 1 && startCap < riskPerCont && startCap > 0) contracts = 1; 
+
+                let isWin = outcomes[r - 1];
+                let pnl = 0;
+                let resultText = "";
+                let resultClass = "";
+
+                if (isWin) {
+                    pnl = contracts * rewardPerCont;
+                    resultText = "🟢 ชนะ (TP)";
+                    resultClass = "win";
+                } else {
+                    pnl = -(contracts * riskPerCont);
+                    // ป้องกันไม่ให้เงินทุนติดลบ (หมดหน้าตัก)
+                    if (startCap + pnl < 0) {
+                        pnl = -startCap;
+                    }
+                    resultText = "🔴 แพ้ (Cut)";
+                    resultClass = "loss";
+                }
+
+                currentCapital += pnl;
+
+                let row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${r}</td>
+                    <td>$${startCap.toLocaleString(undefined,{maximumFractionDigits:2})}</td>
+                    <td style="font-weight:bold;color:var(--primary);">${contracts}</td>
+                    <td class="${resultClass}">${resultText}</td>
+                    <td class="${resultClass}">${pnl>=0?'+':''}$${pnl.toLocaleString(undefined,{maximumFractionDigits:2})}</td>
+                    <td>$${currentCapital.toLocaleString(undefined,{maximumFractionDigits:2})}</td>
+                `;
+            }
+
+            document.getElementById('statFinal').innerText =
+                "$" + currentCapital.toLocaleString(undefined,{maximumFractionDigits:2});
+
+            document.getElementById('statFinal').style.color =
+                currentCapital > capital ? "var(--success)" : "var(--danger)";
+        }
+
+        window.onload = runSimulation;
+    </script>
+</body>
+</html>
